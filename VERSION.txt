@@ -1,0 +1,5 @@
+Product=MeTVe
+Version=1.0
+ReleaseDate=2026-04-05
+Target=.NET Framework 4.0 ASP.NET Web Site
+LegacyWindows=XP SP3,Vista SP2,7 SP1,8,8.1

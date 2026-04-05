@@ -1,0 +1,26 @@
+MeTVe 1.0
+Legacy Web Release
+Release Date: 2026-04-05
+
+Highlights
+- Classic ASP.NET Web Site architecture for legacy Windows deployment
+- Multi-channel TV playout and live assist simulation
+- Scheduled content, fixed starts, filler automation, and delay controls
+- Overlay controls, viewer messages, polls, and moderation simulation
+- Revenue, campaign, audit, health, and sync dashboards
+- Channel clone and export workflows
+- Drag-and-drop scheduling with click-to-schedule fallback for older browsers
+
+Supported Systems
+- Windows XP SP3
+- Windows Vista SP2
+- Windows 7 SP1
+- Windows 8
+- Windows 8.1
+
+Deployment
+- Package the site with build-legacy-release.cmd
+- Host under IIS with ASP.NET 4.x enabled
+
+Important Note
+- This release is packaged as a deployable Web Site source release because build tools were not available in the current environment for precompilation.
