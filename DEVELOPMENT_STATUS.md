@@ -36,6 +36,17 @@ Updated: 2026-12-25
 - JSON fallback is single-process only.
 - Viewer counts, revenue, stream health and playout state still include simulated data.
 
+## Files created or modified
+
+- Added: `App_Code/SqlPlatformStore.cs`
+- Added: `Database/001_InitialSchema.sql`
+- Added: `SQL-SERVER-SETUP.md`
+- Modified: `App_Code/PlatformRepository.cs`
+- Modified: `App_Code/PlatformApi.cs`
+- Modified: `Web.config`
+- Modified: `README.md`
+- Modified: `DEVELOPMENT_STATUS.md`
+
 ## Tests performed
 
 - Inspected repository structure, Web.config, API handler, repository, models, dashboard page and client polling code.
