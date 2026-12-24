@@ -18,6 +18,15 @@ namespace VirtualTvPlatform
             PlatformRepository.Initialize();
 
             var action = (context.Request["action"] ?? "dashboard").Trim().ToLowerInvariant();
+            context.Response.Cache.SetCacheability(HttpCacheability.NoCache);
+            context.Response.Cache.SetNoStore();
+            if (IsWriteAction(action) && !String.Equals(context.Request.HttpMethod, "POST", StringComparison.OrdinalIgnoreCase))
+            {
+                context.Response.StatusCode = 405;
+                context.Response.AddHeader("Allow", "POST");
+                JsonUtil.WriteJson(context, new { success = false, error = "This operation requires an HTTP POST request." });
+                return;
+            }
 
             try
             {
@@ -79,10 +88,22 @@ namespace VirtualTvPlatform
                         return;
                 }
             }
-            catch (Exception ex)
+            catch (InvalidOperationException ex)
             {
+                context.Response.StatusCode = 400;
                 JsonUtil.WriteJson(context, new { success = false, error = ex.Message });
             }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError("MeTVe API failure ({0}): {1}", action, ex);
+                context.Response.StatusCode = 500;
+                JsonUtil.WriteJson(context, new { success = false, error = "The operation could not be completed. Check the server application log." });
+            }
+        }
+
+        private static bool IsWriteAction(string action)
+        {
+            return action != "dashboard" && action != "viewer" && action != "epgjson" && action != "epgxmltv";
         }
 
         private static void HandleEpgJson(HttpContext context)
@@ -155,47 +176,60 @@ namespace VirtualTvPlatform
 
         private static void HandleCreateChannel(HttpContext context)
         {
-            var name = Param(context, "name");
+            var name = (Param(context, "name") ?? String.Empty).Trim();
             if (name.Length < 2 || name.Length > 60)
-            {
                 throw new InvalidOperationException("Channel name must contain between 2 and 60 characters.");
-            }
 
             var channelId = PlatformRepository.Update(delegate(PlatformState state)
             {
                 if (state.Channels.Any(item => String.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase)))
-                {
                     throw new InvalidOperationException("A channel with that name already exists.");
-                }
 
                 var slug = Slugify(name);
                 if (String.IsNullOrEmpty(slug))
-                {
                     throw new InvalidOperationException("Channel name must contain at least one letter or number.");
-                }
                 if (state.Channels.Any(item => String.Equals(item.Slug, slug, StringComparison.OrdinalIgnoreCase)))
-                {
                     throw new InvalidOperationException("A channel with that URL name already exists.");
-                }
 
-                var template = Clone(state.Channels.First());
-                template.Id = Guid.NewGuid().ToString("N");
-                template.Name = name;
-                template.Slug = slug;
-                template.Description = "User-created virtual channel";
-                template.Visibility = "Private";
-                template.IsPremium = false;
-                template.ManualTakeoverActive = false;
-                template.EmergencyOverrideActive = false;
-                template.LiveAssistEnabled = false;
-                template.DelaySeconds = 5;
-                template.BrandingLogo = name.ToUpperInvariant();
-                state.Channels.Add(template);
+                var channel = new ChannelDefinition
+                {
+                    Id = Guid.NewGuid().ToString("N"),
+                    Name = name,
+                    Slug = slug,
+                    Description = "User-created virtual channel",
+                    Visibility = "Private",
+                    IsPremium = false,
+                    ThemeColor = "#1fd6d0",
+                    AccentColor = "#ffbf3f",
+                    BackgroundColor = "#12192d",
+                    TimeZoneId = "UTC",
+                    EraTemplate = "2003-2010",
+                    LiveAssistEnabled = false,
+                    ManualTakeoverActive = false,
+                    EmergencyOverrideActive = false,
+                    AutoFillerEnabled = true,
+                    AutoTelevsionEnabled = true,
+                    FailoverEnabled = false,
+                    PrimaryOnline = false,
+                    BackupOnline = false,
+                    SafeAreaEnabled = true,
+                    AspectRatioMode = "4:3",
+                    VideoStandard = "PAL",
+                    DelaySeconds = 5,
+                    CurrentManualTitle = String.Empty,
+                    BrandingLogo = name,
+                    SharedLibraryTags = new List<string>(),
+                    OperatorRoles = new List<string> { "Administrator", "Operator" },
+                    Outputs = new List<OutputProfile>(),
+                    ActiveOverlayTemplateIds = new List<string>(),
+                    Analytics = new ChannelAnalytics()
+                };
+                state.Channels.Add(channel);
                 AppendAudit(state, "Master Control", "Channel created", name, "Info");
-                return template.Id;
+                return channel.Id;
             });
 
-            JsonUtil.WriteJson(context, new { success = true, message = "Channel created.", channelId = channelId });
+            JsonUtil.WriteJson(context, new { success = true, message = "Channel created and persisted.", channelId = channelId });
         }
 
         private static void HandleCloneChannel(HttpContext context)
