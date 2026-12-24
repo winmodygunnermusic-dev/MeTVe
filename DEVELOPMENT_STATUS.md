@@ -2,45 +2,48 @@
 
 Updated: 2026-12-25
 
-## Implemented in the repository
+## Implemented in this update
 
-- Classic ASP.NET Web Site structure with .aspx pages and C# App_Code.
-- HTTP handler API endpoint at Api/PlatformApi.ashx; browser polling uses HTTP requests.
-- JSON-backed demo state under App_Data (created on first run).
-- Seed data for channels, media, schedules, overlays, polls, viewer messages, and analytics demonstrations.
-- Channel creation now validates name length, duplicate names/slugs, and slug content; channel IDs use GUIDs.
-- Channel cloning uses unique IDs and a unique copy slug.
-- Schedule-backed JSON EPG export.
-- Schedule-backed XMLTV EPG export, with channel filtering and bounded UTC date ranges.
-- MIT license, contribution guide, and security reporting policy.
-- Legacy source-package staging script.
+- Added optional SQL Server persistence for the existing PlatformState model.
+- SQL read-modify-write uses serializable transactions and update/hold locks to coordinate IIS workers.
+- Added normalized Channels synchronization with unique name and slug constraints.
+- Channel creation now builds a clean definition rather than cloning the first seeded channel, and handles an empty channel list.
+- JSON demo persistence uses a temporary file and replacement.
+- Added a versioned SQL Server schema for channel, media, schedule, stream, EPG, graphics, interaction, advertising, subscription, user, session and audit domains.
+- Added SQL setup, permissions, backup and restore documentation.
+- Write API actions require HTTP POST; server exception details are logged instead of returned to clients.
+- Web.config now provides an optional SQL connection string and HLS MIME mappings.
+
+## Existing functionality retained
+
+- ASP.NET Web Forms / C# App_Code targeting .NET Framework 4.0.
+- HTTP handler and XMLHttpRequest polling; no WebSocket dependency.
+- JSON demo mode when no SQL connection string is configured.
+- Existing operator dashboard, viewer page and JSON/XMLTV EPG exports.
 
 ## Incomplete / not verified
 
-- SQL Server persistence and normalized production database migrations.
-- Production authentication, password recovery, CSRF defenses, and server-side role authorization audit.
-- Real FFmpeg media ingest/transcoding and supervised playout.
-- Real RTMP/HLS output, input switching, and Windows Media-compatible streaming service.
-- Production SMS gateway, payment processing, subscriptions, and external integrations.
-- End-to-end tests on Windows XP SP3, Vista SP2, Windows 7 SP1, Windows 8.1, and Windows 10.
-- Build/compilation validation on a Windows machine with the target .NET Framework toolchain.
-- Automated tests for channel creation and EPG exports.
+- SQL mode persists the full legacy state graph and mirrors Channels. Other normalized tables are schema foundations, not yet wired to the media, playout, identity, EPG, interactivity or monetization services.
+- Production authentication, password recovery, CSRF token enforcement, and server-side role authorization remain incomplete.
+- Media upload/ingest, FFmpeg processing, supervised playout, and real HLS/RTMP output remain incomplete.
+- SMS gateway, production chat moderation, payment processing and subscription enforcement remain incomplete.
+- SQL Server migration, Windows .NET Framework compilation, IIS deployment, and legacy browser matrix have not been run in this environment.
 
 ## Known risks
 
-- PlatformRepository persists demo state as a JSON file; it is not a SQL Server repository.
-- JSON file persistence is a single-process demo store and is not suitable for multi-node production use.
-- The API still requires a complete authentication, authorization, CSRF, and rate-limiting review.
-- Viewer counts, revenue, stream health, and playout state include simulation data.
-- Legacy operating systems and browsers lack many current security updates; do not expose test deployments directly to the public internet.
+- SQL mode requires the schema script and a valid connection string.
+- The API is not suitable for public deployment until authentication, authorization, CSRF, rate limiting and input-size controls are completed.
+- JSON fallback is single-process only.
+- Viewer counts, revenue, stream health and playout state still include simulated data.
 
 ## Tests performed
 
-- Source files and repository structure inspected through GitHub.
-- No Windows compilation, IIS deployment, SQL Server integration, browser matrix, or runtime end-to-end tests performed for this update.
+- Inspected repository structure, Web.config, API handler, repository, models, dashboard page and client polling code.
+- Static source review only. No Windows build, SQL Server connection, IIS runtime, browser matrix or end-to-end tests were available.
 
 ## Deployment requirements
 
-- Windows host with compatible .NET Framework 4.x and ASP.NET/IIS enabled.
-- Writable App_Data directory.
-- Isolated test environment and backups.
+- Supported Windows Server with IIS and ASP.NET / .NET Framework 4.x for hosting.
+- SQL Server 2012+ recommended.
+- Execute `Database/001_InitialSchema.sql` and configure the `MeTVe` connection string before using SQL mode.
+- Grant write access only to App_Data when using JSON demo mode.
