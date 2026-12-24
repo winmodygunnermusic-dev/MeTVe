@@ -46,3 +46,15 @@ The Windows version describes the intended host/client environment, not a promis
 ## Feedback
 
 Report the Windows edition/service pack, browser version, .NET Framework version, IIS version, reproduction steps, and sanitized logs. Never include passwords, session cookies, or private stream keys.
+
+
+## New 0.1.0-alpha EPG checks
+
+- Open `Api/PlatformApi.ashx?action=epgjson` and confirm the response contains channel and programme data from the persisted schedule.
+- Open `Api/PlatformApi.ashx?action=epgxmltv` and confirm it returns an XMLTV `<tv>` document with channel and programme elements.
+- Filter using a known channel ID or slug with `&channelId=...`.
+- Request a bounded UTC interval using `&fromUtc=2026-12-25T00:00:00Z&toUtc=2026-12-27T00:00:00Z`.
+- Confirm malformed dates, unknown channels, reversed ranges, and ranges longer than 31 days return an error response.
+- Create a channel with a duplicate name and confirm the API rejects it; create a unique channel and confirm it appears after reloading the application.
+
+These are manual test instructions. They have not yet been executed against a running IIS instance.
