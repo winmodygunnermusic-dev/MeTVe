@@ -1,39 +1,49 @@
-# MeTVe Legacy Deployment Guide
+# MeTVe 0.1.0-alpha.1 — Legacy Windows Deployment
 
-## Intended Windows environments
-- Windows XP SP3
-- Windows Vista SP2
-- Windows 7 SP1
-- Windows 8
-- Windows 8.1
-- Windows 10
+## Compatibility matrix
 
-These are intended host/client environments, not a guarantee that every browser, codec, or streaming protocol works on each OS. The web application requires a compatible .NET Framework 4.x installation and ASP.NET/IIS components. XP/Vista should be tested only in isolated environments.
+| Operating system | Intended use | Hosting notes |
+|---|---|---|
+| Windows XP SP3 | Legacy desktop client / isolated test host | IIS 5.1 and ASP.NET 4.x availability/configuration are limited. |
+| Windows Vista SP2 | Legacy desktop client / isolated test host | IIS 7.x; install the matching ASP.NET feature. |
+| Windows 7 SP1 | Client and test host | IIS 7.5; enable ASP.NET 4.x. |
+| Windows 8.1 | Client and test host | IIS 8.5; enable ASP.NET 4.x. |
+| Windows 10 | Client and test host | IIS 10 optional feature; enable ASP.NET 4.x. |
 
-## Required platform components
-- .NET Framework 4.x compatible with the target OS
-- ASP.NET 4.x enabled
-- IIS version available for the target OS (IIS 5.1, 6.0, 7.x, 8.x, or 10)
+This table describes intended compatibility, not a claim that every edition, browser, patch level, or server configuration has been tested. The application targets classic ASP.NET / .NET Framework 4.0. A Windows desktop being able to browse the site does not mean it is a suitable or supported production server. Use a supported Windows Server platform for production; XP and Vista are end-of-life and should be isolated.
 
-## Deployment model
-MeTVe ships as a classic ASP.NET Web Site source package. It does not require dotnet, NuGet, or ASP.NET Core hosting. Deploy by copying the packaged folder contents to a web root or virtual directory.
+## Requirements
 
-## Deployment steps
-1. Run build-legacy-release.cmd on Windows.
-2. Copy release\MeTVe-0.1.0-alpha-legacy-web\ to the target machine.
-3. Create an IIS Web Site or virtual directory that points to that folder.
-4. Ensure the application runs under ASP.NET 4.x.
-5. Grant write access to the site's App_Data folder so platform-state.json can be created and updated.
-6. Browse to Default.aspx to initialize the platform.
-7. Review ALPHA-TESTING.md and verify API persistence before using other features.
+- IIS version available for the selected Windows edition
+- ASP.NET 4.x and .NET Framework 4.x components enabled
+- Read access to application files
+- Write access for the IIS application identity to `App_Data` only
+- A browser with JavaScript enabled for live dashboard refresh; basic page access remains HTML-based
 
-## Notes for Windows XP and Vista
-- Internet Explorer 8 and older browsers may render the dashboard, but behavior must be tested; click-to-schedule is the fallback if drag-and-drop is unavailable.
-- Use a separate supported media player for streams that the legacy browser cannot decode.
-- Keep the site in classic Web Site mode rather than attempting modern build pipelines.
-- Keep the test server isolated from the public internet.
+## Deployment
+
+1. Run `build-legacy-release.cmd` on a Windows machine with `cmd.exe`.
+2. Locate `release\MeTVe-0.1.0-alpha.1-legacy-web\`.
+3. Copy the staged folder to the IIS web root.
+4. Create an IIS application/site and select the classic ASP.NET-capable application pool configuration appropriate to that OS.
+5. Grant the application identity modify/write permission on `App_Data`; do not grant broad write access to the whole site.
+6. Browse to `Default.aspx`.
+7. Check `Api/PlatformApi.ashx?action=dashboard` and verify the dashboard loads without API errors.
+
+## Legacy browser behavior
+
+- The UI avoids modern JavaScript frameworks and uses XMLHttpRequest polling.
+- On IE8-era browsers, use click-to-schedule instead of relying on drag-and-drop.
+- XP/Vista-era browsers may not support modern TLS, codecs, or HLS playback. Use a separately installed, maintained external player for compatible stream formats; no Flash dependency is required.
+- Do not expose an XP/Vista host directly to the public internet.
 
 ## Alpha limitations
-- Demo state is stored as JSON in App_Data, not SQL Server.
-- Stream outputs and playout are simulations, not a production encoder or broadcast service.
-- This source package has not yet been compiled or tested on each target Windows release.
+
+This release is a functional UI and simulation baseline, not a production broadcast headend. Streaming protocol outputs, transcoding, SQL Server integration, production authentication, payments, and third-party SMS are not claimed as operational in this package. State is file-backed JSON. Back up `App_Data` before upgrades.
+
+## Troubleshooting
+
+- **ASP.NET page downloads as text / 404:** verify ASP.NET 4.x is installed and registered with IIS for that OS.
+- **API returns 500:** inspect the IIS/.NET event and application logs locally; never publish stack traces or secrets.
+- **State does not save:** verify the application identity has write permission on `App_Data` and that the folder is not read-only.
+- **Dashboard appears stale:** verify the API endpoint directly and check browser JavaScript compatibility.
