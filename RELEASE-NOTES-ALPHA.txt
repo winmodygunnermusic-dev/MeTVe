@@ -1,0 +1,20 @@
+MeTVe 0.1.0-alpha
+Alpha source package
+Release Date: 2026-12-25
+
+Highlights
+- Legacy-focused classic ASP.NET Web Site package
+- .NET Framework 4.0 target
+- HTTP handler API and XMLHttpRequest polling; no mandatory WebSockets
+- Seeded multi-channel control room, scheduling, viewer interactions, overlays, and dashboard simulations
+- Source package script updated for the alpha package name
+- Windows compatibility guidance covers XP SP3, Vista SP2, 7 SP1, 8.1, and 10
+
+Important limitations
+- This is an early evaluation build, not a production broadcast system.
+- The current web repository uses JSON file persistence, not SQL Server.
+- Streaming, playout, audience analytics, revenue, and external services are simulated.
+- No Windows build, IIS deployment, or target-OS compatibility matrix was executed for this alpha.
+- The package script stages source files; it does not compile a binary installer.
+
+Use only in an isolated test environment. Back up App_Data before testing.
