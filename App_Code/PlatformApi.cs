@@ -15,8 +15,6 @@ namespace VirtualTvPlatform
 
         public void ProcessRequest(HttpContext context)
         {
-            PlatformRepository.Initialize();
-
             var action = (context.Request["action"] ?? "dashboard").Trim().ToLowerInvariant();
             context.Response.Cache.SetCacheability(HttpCacheability.NoCache);
             context.Response.Cache.SetNoStore();
@@ -30,6 +28,7 @@ namespace VirtualTvPlatform
 
             try
             {
+                PlatformRepository.Initialize();
                 switch (action)
                 {
                     case "dashboard":
