@@ -1,57 +1,43 @@
 # MeTVe — Nostalgia TV Channels
 
-MeTVe is an open-source, classic ASP.NET Web Forms project for exploring a nostalgic multi-channel television control room. The web application targets .NET Framework 4.0-era hosting and avoids SPA frameworks and mandatory WebSockets.
+MeTVe is an open-source classic ASP.NET Web Forms project for a nostalgic multi-channel television control room. It targets .NET Framework 4.0-era hosting and avoids SPA frameworks and mandatory WebSockets.
 
 **Version:** 0.1.0-alpha  
-**License:** MIT (see [LICENSE](LICENSE))
+**License:** MIT
 
-## What is included
+## Included
 
-- Multi-channel control-room dashboard and viewer page.
-- Channel creation, cloning, and portable channel JSON export.
-- Media catalog, programme schedule, filler planning, and timeline snapshots.
-- JSON Electronic Programme Guide (EPG).
-- XMLTV EPG export for compatible guide applications.
-- HTTP polling API; no WebSocket service is required.
-- Viewer message, SMS-style message, poll, overlay, and campaign demonstrations.
-- Audit and operator status views.
+- Multi-channel operator dashboard and viewer page.
+- Channel creation and cloning over HTTP.
+- JSON and XMLTV EPG export.
+- HTTP polling; no WebSocket service is required.
+- JSON-backed demo mode for local evaluation.
+- Optional SQL Server transactional persistence for channel/state operations.
+- SQL Server schema foundations for media, schedules, streams, EPG, interaction, advertising, subscriptions, users and audit data.
 
-The EPG endpoints read the current persisted schedule and are exports of the demo schedule data. They do not prove that a real playout engine is broadcasting the listed programmes.
+## Persistence
 
-## EPG endpoints
+Without a configured `MeTVe` connection string, the application uses `App_Data/platform-state.json` as a single-process demo store.
 
-The API handler is available at `Api/PlatformApi.ashx`.
+For SQL Server, run `Database/001_InitialSchema.sql` and configure the `MeTVe` connection string in Web.config. SQL mode stores the current state graph transactionally and mirrors channel records into a normalized table with unique channel-name and slug constraints. See [SQL-SERVER-SETUP.md](SQL-SERVER-SETUP.md).
+
+The current alpha has not yet migrated every domain service to the normalized schema. Media ingest, supervised broadcast playout, HLS/RTMP, production authentication, payments and SMS are not production complete.
+
+## EPG
 
 - JSON: `Api/PlatformApi.ashx?action=epgjson`
 - XMLTV: `Api/PlatformApi.ashx?action=epgxmltv`
-- Filter by channel: append `&channelId=<channel-id-or-slug>`
-- Set a UTC range: append `&fromUtc=2026-12-25T00:00:00Z&toUtc=2026-12-28T00:00:00Z`
+- Optional channel filter: `&channelId=<channel-id-or-slug>`
+- Optional UTC range: `&fromUtc=2026-12-25T00:00:00Z&toUtc=2026-12-28T00:00:00Z`
 
-The default range is the current UTC day through the following seven days. Requested ranges must be positive and no longer than 31 days. Schedule entries are included when they overlap the requested range.
+EPG exports reflect persisted schedule data; they do not prove a real playout engine is on air.
 
-## Technology and runtime
+## Runtime and legacy compatibility
 
-- ASP.NET Web Site / Web Forms style project.
-- C# source in `App_Code`.
-- .NET Framework 4.0 target in `Web.config`.
-- XMLHttpRequest-based HTTP API and polling.
-- JSON file persistence in `App_Data/platform-state.json` for the demo application.
+- ASP.NET Web Site / Web Forms, C# App_Code, .NET Framework 4.0 target.
+- XMLHttpRequest polling and traditional HTTP requests.
+- Basic HTML remains available without JavaScript; live refresh requires JavaScript.
+- XP/Vista clients may require a separate external player for streams; modern HLS playback must not be assumed.
+- Use a supported Windows Server release for production hosting. XP/Vista are end-of-life client targets, not modern server platforms.
 
-## Important limitations
-
-This alpha is not a complete production television network. It does not yet include SQL Server persistence, real FFmpeg ingest/transcoding, supervised automated playout, production HLS/RTMP output, production authentication/authorization, payment processing, or a real SMS gateway. Dashboard audience, revenue, health, and broadcast state include simulated/demo values.
-
-The intended legacy Windows client environments are XP SP3, Vista SP2, Windows 7 SP1, Windows 8/8.1, and Windows 10, subject to the installed .NET Framework, IIS components, browser, codecs, and service packs. These targets have not been verified as an OS compatibility matrix. Modern server components must not be assumed to run natively on XP or Vista.
-
-## Build and deployment
-
-1. Use a Windows development machine with a compatible .NET Framework 4.x / Visual Studio toolchain.
-2. Run `build-legacy-release.cmd` to stage the source package.
-3. Follow [LEGACY-DEPLOYMENT.md](LEGACY-DEPLOYMENT.md).
-4. Keep test deployments isolated and back up `App_Data` before upgrades.
-
-The staging script packages source; it does not compile a binary or create a signed installer.
-
-## Open source
-
-MeTVe is distributed under the MIT License. See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution workflow and [SECURITY.md](SECURITY.md) for vulnerability reporting.
+See [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) for verified scope and remaining work.
