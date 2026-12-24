@@ -78,10 +78,10 @@ IF OBJECT_ID('dbo.SystemSettings','U') IS NULL CREATE TABLE dbo.SystemSettings(S
 GO
 IF OBJECT_ID('dbo.AuditLogs','U') IS NULL CREATE TABLE dbo.AuditLogs(AuditLogId bigint IDENTITY PRIMARY KEY,UserId uniqueidentifier NULL,UserName nvarchar(100) NOT NULL,Action nvarchar(120) NOT NULL,Detail nvarchar(2000) NULL,CreatedUtc datetime2(3) NOT NULL,FOREIGN KEY(UserId) REFERENCES dbo.Users(UserId));
 GO
-CREATE INDEX IX_ScheduleBlocks_ScheduleStart ON dbo.ScheduleBlocks(ScheduleId,StartUtc);
-CREATE INDEX IX_AsRunLogs_ChannelStart ON dbo.AsRunLogs(ChannelId,StartUtc DESC);
-CREATE INDEX IX_ViewerSessions_ChannelSeen ON dbo.ViewerSessions(ChannelId,LastSeenUtc);
-CREATE INDEX IX_SMSMessages_StatusReceived ON dbo.SMSMessages(Status,ReceivedUtc DESC);
-CREATE INDEX IX_ChatMessages_ChannelCreated ON dbo.ChatMessages(ChannelId,CreatedUtc DESC);
-CREATE INDEX IX_EPGPrograms_ChannelStart ON dbo.EPGPrograms(ChannelId,StartUtc);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_ScheduleBlocks_ScheduleStart' AND object_id = OBJECT_ID('dbo.ScheduleBlocks')) CREATE INDEX IX_ScheduleBlocks_ScheduleStart ON dbo.ScheduleBlocks(ScheduleId,StartUtc);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_AsRunLogs_ChannelStart' AND object_id = OBJECT_ID('dbo.AsRunLogs')) CREATE INDEX IX_AsRunLogs_ChannelStart ON dbo.AsRunLogs(ChannelId,StartUtc DESC);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_ViewerSessions_ChannelSeen' AND object_id = OBJECT_ID('dbo.ViewerSessions')) CREATE INDEX IX_ViewerSessions_ChannelSeen ON dbo.ViewerSessions(ChannelId,LastSeenUtc);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_SMSMessages_StatusReceived' AND object_id = OBJECT_ID('dbo.SMSMessages')) CREATE INDEX IX_SMSMessages_StatusReceived ON dbo.SMSMessages(Status,ReceivedUtc DESC);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_ChatMessages_ChannelCreated' AND object_id = OBJECT_ID('dbo.ChatMessages')) CREATE INDEX IX_ChatMessages_ChannelCreated ON dbo.ChatMessages(ChannelId,CreatedUtc DESC);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_EPGPrograms_ChannelStart' AND object_id = OBJECT_ID('dbo.EPGPrograms')) CREATE INDEX IX_EPGPrograms_ChannelStart ON dbo.EPGPrograms(ChannelId,StartUtc);
 GO
