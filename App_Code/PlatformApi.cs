@@ -129,20 +129,28 @@ namespace VirtualTvPlatform
         private static void GetEpgWindow(HttpContext context, out DateTime fromUtc, out DateTime toUtc)
         {
             var now = DateTime.UtcNow;
-            fromUtc = ParseDate(Param(context, "fromUtc"));
-            toUtc = ParseDate(Param(context, "toUtc"));
-            if (String.IsNullOrEmpty(Param(context, "fromUtc")))
-            {
-                fromUtc = new DateTime(now.Year, now.Month, now.Day, 0, 0, 0, DateTimeKind.Utc);
-            }
-            if (String.IsNullOrEmpty(Param(context, "toUtc")))
-            {
-                toUtc = fromUtc.AddDays(7);
-            }
+            var fromValue = Param(context, "fromUtc");
+            var toValue = Param(context, "toUtc");
+            fromUtc = String.IsNullOrEmpty(fromValue)
+                ? new DateTime(now.Year, now.Month, now.Day, 0, 0, 0, DateTimeKind.Utc)
+                : ParseEpgDate(fromValue, "fromUtc");
+            toUtc = String.IsNullOrEmpty(toValue)
+                ? fromUtc.AddDays(7)
+                : ParseEpgDate(toValue, "toUtc");
             if (toUtc <= fromUtc || toUtc > fromUtc.AddDays(31))
             {
                 throw new InvalidOperationException("EPG date range must be positive and no longer than 31 days.");
             }
+        }
+
+        private static DateTime ParseEpgDate(string value, string parameterName)
+        {
+            DateTime parsed;
+            if (!DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out parsed))
+            {
+                throw new InvalidOperationException("Invalid " + parameterName + " date. Use an ISO 8601 UTC timestamp.");
+            }
+            return parsed.ToUniversalTime();
         }
 
         private static void HandleCreateChannel(HttpContext context)
