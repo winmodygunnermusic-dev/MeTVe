@@ -136,7 +136,7 @@ IF @@ROWCOUNT = 0
             }
 
             using (var command = new SqlCommand(@"
-DELETE FROM dbo.Channels
+UPDATE dbo.Channels SET IsActive = 0
 WHERE NOT EXISTS (SELECT 1 FROM @ids AS ids WHERE ids.ChannelId = dbo.Channels.ChannelId);",
                 connection, transaction))
             {
