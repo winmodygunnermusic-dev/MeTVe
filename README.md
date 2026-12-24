@@ -1,57 +1,64 @@
-# MeTVe
+# MeTVe — Nostalgia TV Channels
 
-MeTVe is a classic ASP.NET Web Site that simulates a multi-channel cable TV network in a browser. The legacy web control panel targets classic C# and ASP.NET and avoids modern SPA frameworks and mandatory WebSockets.
+**Release:** `0.1.0-alpha.1` · **Channel:** Alpha · **Target:** classic ASP.NET Web Forms / .NET Framework 4.0
 
-## Alpha release
+MeTVe is a legacy-friendly, browser-based virtual television network and operator console. This alpha is intended for evaluation and feedback on older Windows desktops as well as current Windows systems.
 
-Current alpha line: **0.1.0-alpha**. See ALPHA-TESTING.md, DEVELOPMENT_STATUS.md, and RELEASE-NOTES-ALPHA.txt before installing.
+## Windows compatibility
 
-Intended Windows environments:
-- Windows XP SP3
-- Windows Vista SP2
-- Windows 7 SP1
-- Windows 8 / 8.1
-- Windows 10
+| Windows | Intended client support | Notes |
+|---|---|---|
+| Windows XP SP3 | Yes, legacy browser profile | IE8-era layout; use an external player for streams unsupported by the browser. |
+| Windows Vista SP2 | Yes | Legacy browser profile; keep TLS and browser limitations in mind. |
+| Windows 7 SP1 | Yes | Legacy and modern-browser options depend on installed browser version. |
+| Windows 8.1 | Yes | Legacy-compatible UI and HTTP polling. |
+| Windows 10 | Yes | Current supported browser recommended. |
 
-Compatibility depends on the installed .NET Framework, IIS/ASP.NET components, browser, codecs, and service pack. XP/Vista are legacy targets and should be evaluated only in isolated environments.
+The web application uses classic ASP.NET Web Site conventions, C# compatible with .NET Framework 4.0, HTML/CSS, and XMLHttpRequest polling. It does not require React, a SPA framework, WebSockets, Node.js, or ASP.NET Core.
 
-## Included
+**Important distinction:** client compatibility is not the same as server support. Hosting requires IIS plus ASP.NET/.NET Framework 4.x components available for the selected Windows edition. XP/Vista are obsolete and should only be used in isolated test environments. For production hosting, use a supported Windows Server release. Browser playback capabilities vary: do not assume IE on XP/Vista can decode HLS or modern codecs.
 
-- Multi-channel playout simulation with scheduled and live states
-- Media library and media metadata
-- Fixed-start scheduling, filler automation, loop behavior, delay simulation, as-run logs, and emergency override
-- Live assist / manual takeover simulation with overlays
-- Viewer chat, SMS-style messages, polls, and moderation simulation
-- Campaign, monetization, sync, audit, health, and role dashboards
-- Channel clone and JSON export workflows
-- Drag-and-drop scheduling plus click-to-schedule fallback for older browser environments
-- Source package staging for legacy IIS deployment
+## Included in this alpha
 
-## Project structure
+- Operator dashboard and viewer page
+- Seeded multi-channel network state
+- JSON HTTP API and periodic polling
+- Channel operations and simulated broadcast states
+- Media catalog metadata and sample assets
+- Schedule grid, filler/loop behavior, and as-run simulation
+- Live-assist and emergency-override simulation
+- Chat/SMS-style messages, polls, moderation, and dashboard metrics
+- Classic-browser click-to-schedule fallback
+- IIS deployment files and a legacy release packaging script
 
-- Default.aspx: operator control panel
-- Viewer.aspx: viewer-facing channel experience
-- Api/PlatformApi.ashx: JSON API endpoint
-- App_Code/: classic ASP.NET domain models, seed data, repository, engine, and handler implementation
-- Content/app.css: styling for operator and viewer pages
-- Scripts/app.js: operator dashboard behavior
-- Scripts/viewer.js: viewer behavior
-- App_Data/platform-state.json: auto-generated persisted state after first run
-- build-legacy-release.cmd: stages the alpha source package
+## Known alpha limitations
 
-## Runtime model
+- The current backend is a demo/simulation platform. RTMP, HLS, WebRTC, NDI, SRT, satellite, and Windows Media outputs are configuration/status models, not active encoder pipelines.
+- Media upload/transcoding, production-grade SQL Server persistence, secure multi-user authentication, payment processing, and external SMS gateways are not represented as completed production features in this alpha.
+- State persistence currently uses `App_Data/platform-state.json`; protect this directory and grant the application pool only the write access it needs.
+- Legacy Windows/browser combinations are not all available for automated testing in CI. Test on the actual target machine before deployment.
 
-- Classic ASP.NET Web Site layout for IIS / Visual Studio Web Site hosting
-- targetFramework 4.0 in Web.config
-- JSON file persistence in App_Data for the demo platform
-- HTTP handler API and XMLHttpRequest polling; no WebSocket dependency
-- Rule-based simulations, not production broadcast integrations
+## Run locally / deploy
 
-## Build and deploy
+1. Install IIS and the ASP.NET/.NET Framework 4.x feature supported by the target Windows edition.
+2. Copy the application folder to the IIS site root.
+3. Configure the application as a classic ASP.NET Web Site/application using the appropriate application pool settings for that OS.
+4. Grant write permission to `App_Data` for the application identity.
+5. Browse to `Default.aspx` and verify the dashboard and `Api/PlatformApi.ashx?action=dashboard` endpoint.
 
-1. Run build-legacy-release.cmd on Windows.
-2. The script creates release\MeTVe-0.1.0-alpha-legacy-web\.
-3. Deploy that folder to an isolated IIS test site with ASP.NET 4.x enabled.
-4. Follow LEGACY-DEPLOYMENT.md.
+For package staging, run `build-legacy-release.cmd` from a Windows command prompt. See `LEGACY-DEPLOYMENT.md` and `ALPHA-RELEASE-NOTES.md`.
 
-The script stages source files; it does not compile or create a signed installer. Runtime and OS compatibility have not yet been verified on the full Windows matrix.
+## Project layout
+
+- `Default.aspx` — operator control panel
+- `Viewer.aspx` — viewer-facing channel experience
+- `Api/PlatformApi.ashx` — JSON HTTP endpoint
+- `App_Code/` — models, seed data, repository, engine, and API handler
+- `Content/` and `Scripts/` — lightweight UI assets
+- `App_Data/` — runtime state file (created/updated by the app)
+- `build-legacy-release.cmd` — deployable source-package staging
+- `DEVELOPMENT_STATUS.md` — verified scope and remaining work
+
+## Alpha feedback
+
+Please report OS/browser version, exact steps, expected result, and actual result with bug reports. Do not include passwords, personal data, or production credentials.
