@@ -14,6 +14,11 @@ namespace VirtualTvPlatform
         {
             lock (SyncRoot)
             {
+                if (SqlPlatformStore.IsConfigured)
+                {
+                    if (_state == null) _state = SqlPlatformStore.Load();
+                    return;
+                }
                 EnsureLoaded();
             }
         }
@@ -22,6 +27,7 @@ namespace VirtualTvPlatform
         {
             lock (SyncRoot)
             {
+                if (SqlPlatformStore.IsConfigured) return Clone(SqlPlatformStore.Load());
                 EnsureLoaded();
                 return Clone(_state);
             }
@@ -31,35 +37,33 @@ namespace VirtualTvPlatform
         {
             lock (SyncRoot)
             {
+                if (SqlPlatformStore.IsConfigured)
+                {
+                    var result = SqlPlatformStore.Update(updateAction);
+                    _state = null;
+                    return result;
+                }
                 EnsureLoaded();
-                var result = updateAction(_state);
+                var resultFromFile = updateAction(_state);
                 _state.LastUpdatedUtc = DateTime.UtcNow;
                 SaveLocked();
-                return result;
+                return resultFromFile;
             }
         }
 
         public static void Update(Action<PlatformState> updateAction)
         {
-            Update(delegate(PlatformState state)
-            {
-                updateAction(state);
-                return true;
-            });
+            Update(delegate(PlatformState state) { updateAction(state); return true; });
         }
 
         private static void EnsureLoaded()
         {
-            if (_state != null)
-            {
-                return;
-            }
-
+            if (_state != null) return;
             var path = GetStatePath();
             if (File.Exists(path))
             {
-                var json = File.ReadAllText(path);
-                _state = JsonUtil.Deserialize<PlatformState>(json);
+                _state = JsonUtil.Deserialize<PlatformState>(File.ReadAllText(path));
+                if (_state == null) throw new InvalidOperationException("The local MeTVe state file is invalid.");
             }
             else
             {
@@ -72,12 +76,16 @@ namespace VirtualTvPlatform
         {
             var path = GetStatePath();
             var directory = Path.GetDirectoryName(path);
-            if (!Directory.Exists(directory))
+            if (!Directory.Exists(directory)) Directory.CreateDirectory(directory);
+            var temporaryPath = path + ".tmp";
+            File.WriteAllText(temporaryPath, JsonUtil.Serialize(_state));
+            if (File.Exists(path))
             {
-                Directory.CreateDirectory(directory);
+                var backupPath = path + ".bak";
+                try { File.Replace(temporaryPath, path, backupPath, true); }
+                catch { File.Delete(path); File.Move(temporaryPath, path); }
             }
-
-            File.WriteAllText(path, JsonUtil.Serialize(_state));
+            else File.Move(temporaryPath, path);
         }
 
         private static PlatformState Clone(PlatformState state)
@@ -87,17 +95,9 @@ namespace VirtualTvPlatform
 
         private static string GetStatePath()
         {
-            if (HttpContext.Current != null)
-            {
-                return HttpContext.Current.Server.MapPath("~/App_Data/platform-state.json");
-            }
-
+            if (HttpContext.Current != null) return HttpContext.Current.Server.MapPath("~/App_Data/platform-state.json");
             var path = HostingEnvironment.MapPath("~/App_Data/platform-state.json");
-            if (String.IsNullOrEmpty(path))
-            {
-                throw new InvalidOperationException("Unable to resolve App_Data path.");
-            }
-
+            if (String.IsNullOrEmpty(path)) throw new InvalidOperationException("Unable to resolve App_Data path.");
             return path;
         }
     }
