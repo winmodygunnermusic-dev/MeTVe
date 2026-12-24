@@ -29,6 +29,12 @@ namespace VirtualTvPlatform
                     case "viewer":
                         JsonUtil.WriteJson(context, new { success = true, data = PlatformEngine.GetViewerSnapshot(Param(context, "channelId")) });
                         return;
+                    case "epgjson":
+                        HandleEpgJson(context);
+                        return;
+                    case "epgxmltv":
+                        HandleEpgXmlTv(context);
+                        return;
                     case "createchannel":
                         HandleCreateChannel(context);
                         return;
@@ -79,19 +85,93 @@ namespace VirtualTvPlatform
             }
         }
 
+        private static void HandleEpgJson(HttpContext context)
+        {
+            var state = PlatformRepository.GetStateClone();
+            DateTime fromUtc;
+            DateTime toUtc;
+            GetEpgWindow(context, out fromUtc, out toUtc);
+            var channelId = Param(context, "channelId");
+            if (!String.IsNullOrEmpty(channelId) && PlatformEngine.FindChannel(state, channelId) == null)
+            {
+                throw new InvalidOperationException("Channel not found.");
+            }
+
+            JsonUtil.WriteJson(context, new
+            {
+                success = true,
+                generatedUtc = PlatformEngine.ToIso(DateTime.UtcNow),
+                fromUtc = PlatformEngine.ToIso(fromUtc),
+                toUtc = PlatformEngine.ToIso(toUtc),
+                programs = EpgExporter.GetPrograms(state, channelId, fromUtc, toUtc)
+            });
+        }
+
+        private static void HandleEpgXmlTv(HttpContext context)
+        {
+            var state = PlatformRepository.GetStateClone();
+            DateTime fromUtc;
+            DateTime toUtc;
+            GetEpgWindow(context, out fromUtc, out toUtc);
+            var channelId = Param(context, "channelId");
+            if (!String.IsNullOrEmpty(channelId) && PlatformEngine.FindChannel(state, channelId) == null)
+            {
+                throw new InvalidOperationException("Channel not found.");
+            }
+
+            context.Response.Clear();
+            context.Response.ContentType = "application/xml";
+            context.Response.ContentEncoding = System.Text.Encoding.UTF8;
+            context.Response.Cache.SetCacheability(HttpCacheability.NoCache);
+            context.Response.Write(EpgExporter.BuildXmlTv(state, channelId, fromUtc, toUtc));
+        }
+
+        private static void GetEpgWindow(HttpContext context, out DateTime fromUtc, out DateTime toUtc)
+        {
+            var now = DateTime.UtcNow;
+            fromUtc = ParseDate(Param(context, "fromUtc"));
+            toUtc = ParseDate(Param(context, "toUtc"));
+            if (String.IsNullOrEmpty(Param(context, "fromUtc")))
+            {
+                fromUtc = new DateTime(now.Year, now.Month, now.Day, 0, 0, 0, DateTimeKind.Utc);
+            }
+            if (String.IsNullOrEmpty(Param(context, "toUtc")))
+            {
+                toUtc = fromUtc.AddDays(7);
+            }
+            if (toUtc <= fromUtc || toUtc > fromUtc.AddDays(31))
+            {
+                throw new InvalidOperationException("EPG date range must be positive and no longer than 31 days.");
+            }
+        }
+
         private static void HandleCreateChannel(HttpContext context)
         {
             var name = Param(context, "name");
-            if (String.IsNullOrEmpty(name))
+            if (name.Length < 2 || name.Length > 60)
             {
-                name = "New Channel";
+                throw new InvalidOperationException("Channel name must contain between 2 and 60 characters.");
             }
 
             var channelId = PlatformRepository.Update(delegate(PlatformState state)
             {
-                var template = Clone(state.Channels.First());
+                if (state.Channels.Any(item => String.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase)))
+                {
+                    throw new InvalidOperationException("A channel with that name already exists.");
+                }
+
                 var slug = Slugify(name);
-                template.Id = slug + "-" + DateTime.UtcNow.ToString("HHmmss", CultureInfo.InvariantCulture);
+                if (String.IsNullOrEmpty(slug))
+                {
+                    throw new InvalidOperationException("Channel name must contain at least one letter or number.");
+                }
+                if (state.Channels.Any(item => String.Equals(item.Slug, slug, StringComparison.OrdinalIgnoreCase)))
+                {
+                    throw new InvalidOperationException("A channel with that URL name already exists.");
+                }
+
+                var template = Clone(state.Channels.First());
+                template.Id = Guid.NewGuid().ToString("N");
                 template.Name = name;
                 template.Slug = slug;
                 template.Description = "User-created virtual channel";
@@ -122,8 +202,8 @@ namespace VirtualTvPlatform
                 }
 
                 var clone = Clone(source);
-                clone.Id = source.Id + "-copy-" + DateTime.UtcNow.ToString("HHmmss", CultureInfo.InvariantCulture);
-                clone.Slug = source.Slug + "-copy";
+                clone.Id = Guid.NewGuid().ToString("N");
+                clone.Slug = source.Slug + "-copy-" + DateTime.UtcNow.ToString("HHmmss", CultureInfo.InvariantCulture);
                 clone.Name = source.Name + " Copy";
                 clone.ManualTakeoverActive = false;
                 clone.EmergencyOverrideActive = false;
@@ -378,7 +458,7 @@ namespace VirtualTvPlatform
                     schedule = state.Schedule.Where(item => item.ChannelId == channel.Id).OrderBy(item => item.StartUtc).ToList(),
                     assets = state.MediaAssets.Where(item => assetIds.Contains(item.Id)).ToList(),
                     liveEvents = state.LiveEvents.Where(item => item.ChannelId == channel.Id).ToList(),
-                    overlays = state.OverlayTemplates.Where(item => channel.ActiveOverlayTemplateIds.Contains(item.Id)).ToList()
+                    overlays = state.OverlayTemplates.Where(item => channel.ActiveOverlayTemplateIds != null && channel.ActiveOverlayTemplateIds.Contains(item.Id)).ToList()
                 };
 
                 AppendAudit(state, "Master Control", "Channel exported", channel.Name + " to portable JSON", "Info");
@@ -454,7 +534,22 @@ namespace VirtualTvPlatform
 
         private static string Slugify(string value)
         {
-            return value.ToLowerInvariant().Replace(" ", "-").Replace("_", "-");
+            var slug = new System.Text.StringBuilder();
+            var previousDash = false;
+            foreach (var character in value.Trim().ToLowerInvariant())
+            {
+                if (Char.IsLetterOrDigit(character))
+                {
+                    slug.Append(character);
+                    previousDash = false;
+                }
+                else if (!previousDash && slug.Length > 0)
+                {
+                    slug.Append('-');
+                    previousDash = true;
+                }
+            }
+            return slug.ToString().Trim('-');
         }
 
         private static T Clone<T>(T value)
